@@ -73,8 +73,8 @@ export function followMe(m: Model, profileId: Id, pathEdges: Id[]): boolean {
     }
   }
   if (!path.closed) {
-    addFace(m, ids[0], d[0].clone().negate(), [], f.color);
-    addFace(m, ids[n - 1], d[segs - 1].clone(), [], f.color);
+    addFace(m, ids[0], d[0].clone().negate(), [], f.material);
+    addFace(m, ids[n - 1], d[segs - 1].clone(), [], f.material);
   }
   weld(m, ids.flat());
   return true;

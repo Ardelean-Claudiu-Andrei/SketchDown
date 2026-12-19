@@ -160,7 +160,7 @@ export function rebuildInPlane(m: Model, pl: PlaneDef, fresh: Set<string>, paren
       outer: flip ? [...r.outer].reverse() : r.outer,
       holes: r.holes.map((h) => (flip ? [...h].reverse() : h)),
       normal: T(flip ? pl.n.clone().negate() : pl.n),
-      ...(parent?.fc.color ? { color: parent.fc.color } : {}),
+      ...(parent?.fc.material !== undefined ? { material: parent.fc.material } : {}),
     };
   }
 }

@@ -71,7 +71,7 @@ export function explode(doc: Doc, ents: Model, instId: Id): Selection | null {
   const src = def.ents;
   const all = { edges: Object.keys(src.edges).map(Number), faces: Object.keys(src.faces).map(Number), instances: Object.keys(src.instances).map(Number) };
   const copy = copyInto(ents, src, all);
-  for (const f of copy.faces) if (inst.color && !ents.faces[f].color) ents.faces[f].color = inst.color;
+  for (const f of copy.faces) if (inst.material !== undefined && ents.faces[f].material === undefined) ents.faces[f].material = inst.material;
   weld(ents, transformSelection(ents, copy, mat4(inst)));
   delete ents.instances[instId];
   if (defUsers(doc, def.id) === 0) delete doc.defs[def.id];

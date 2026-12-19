@@ -51,12 +51,23 @@ Pornire: `npm run dev` → http://localhost:5180 · Teste: `npm test` · Lint: `
 - **Scene**: salvează / actualizează / șterge / redenumește; restaurarea readuce camera (inclusiv proiecția) și vizibilitatea tag-urilor
 - Teste noi: grupare, muchii partajate, propagare componentă, make unique, explodare, context/cutie/inferențe → 49 în total
 
-## ⏭ Urmează – Faza 5: materiale și aspect
-Bibliotecă de materiale, texturi încărcate, stiluri (shaded / wireframe / hidden line), umbre cu dată și oră, Section Plane.
+## ✅ Faza 5 – Materiale și aspect
+- Materiale în document (culoare + textură opțională cu dimensiunea plăcii în metri); fețele și instanțele au `material`
+- Panoul **Materiale**: „În model” (editare nume, culoare, textură, dimensiune placă, ștergere), **Bibliotecă** (culori + texturi procedurale: cărămidă, parchet, gresie, beton, iarbă), **încărcare imagine** ca textură
+- Găleata (B) aplică materialul ales; Alt+click îl preia; „Implicit” îl scoate
+- Texturile se proiectează în planul feței, în coordonatele definiției (se mișcă împreună cu grupul)
+- Panoul **Aspect**: stiluri Umbrit / Wireframe / Linii ascunse; **umbre** cu oră, dată, fus orar, latitudine/longitudine (axa verde = nord, formule NOAA)
+- **Plan de secțiune** (⊟): click pe față, deplasare, click sau distanță tastată; tăiere prin clipping, linie neagră de tăietură, contur portocaliu; listă cu activ / inversare / ștergere, afișarea planurilor on/off
+- Teste noi: poziția soarelui, segmentele de tăietură, UV-urile materialelor → 53 în total
+
+## ⏭ Urmează – Faza 6: import/export
+Salvare/încărcare JSON, export OBJ / STL / GLTF / PNG, import OBJ / GLTF / STL.
 
 ## Amânate intenționat
 - `manifold-3d` (Faza 7)
 - Butonul drept e liber, rezervat pentru meniul contextual din Faza 8
 - ponytail: căutarea de vârfuri/muchii e O(n) liniară; index spațial dacă modelele devin mari
 - ponytail: tag-urile se pun doar pe instanțe; „Make Unique” pentru componente și browserul de componente (plasare din listă) vin cu meniurile contextuale din Faza 8
+- ponytail: planurile de secțiune sunt globale (nu per context) și nu se mută cu Move; se repoziționează ștergând și plasând din nou. Geometria tăiată încă aruncă umbră
+- ponytail: texturile încărcate sunt păstrate ca data URL întregi (fără redimensionare)
 - ponytail: Move/Scale pot îndoi fețele mutate parțial (nu le triangulăm ca în aplicațiile mature); Push/Pull nu taie complet prin solide (găuri traversante)

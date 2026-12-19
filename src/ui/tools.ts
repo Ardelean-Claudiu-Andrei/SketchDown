@@ -6,7 +6,7 @@ export const TOOL_GROUPS: ToolInfo[][] = [
   [
     { id: 'select', icon: '↖', key: '␣', char: ' ', label: 'Selecție (Spațiu)', hint: 'Click selectează, dublu click + vecinii, triplu click tot ce e conectat. Trage: stânga→dreapta fereastră, dreapta→stânga crossing. Shift comută, Ctrl/Alt adaugă. Delete șterge.' },
     { id: 'eraser', icon: '⌫', key: 'E', label: 'Radieră', hint: 'Click sau trage peste muchii (și ghidaje). Fețele coplanare vecine se unesc.' },
-    { id: 'paint', icon: '🪣', key: 'B', label: 'Vopsea', hint: 'Click pe o față (sau pe o față din selecție = toată selecția). Alt+click preia culoarea.' },
+    { id: 'paint', icon: '🪣', key: 'B', label: 'Vopsea', hint: 'Click pe o față sau un grup (sau pe selecție). Alege materialul în panoul Materiale. Alt+click preia materialul.' },
   ],
   [
     { id: 'line', icon: '╱', key: 'L', label: 'Linie', hint: 'Click pentru puncte; o buclă închisă devine față. Săgețile blochează axa. Tastează lungimea + Enter. Esc = gata.' },
@@ -26,6 +26,7 @@ export const TOOL_GROUPS: ToolInfo[][] = [
   [
     { id: 'tape', icon: '📏', key: 'T', label: 'Ruletă', hint: 'Click, click: măsoară. Din muchie = ghidaj paralel, din punct = punct ghid. Ctrl/Alt = fără ghidaj. Tastează o lungime = redimensionează modelul.' },
     { id: 'protractor', icon: '◔', label: 'Raportor', hint: 'Click centru, click linia de bază, apoi unghiul → ghidaj. Tastează unghiul + Enter.' },
+    { id: 'section', icon: '⊟', label: 'Plan de secțiune', hint: 'Click pe o față, mișcă planul spre interior, click (sau tastează distanța). Partea din fața feței e tăiată. Gestionare în panoul Aspect.' },
   ],
   [
     { id: 'orbit', icon: '⟳', key: 'O', label: 'Orbită', hint: 'Trage pentru a roti vederea. Oricând: rotița apăsată.' },

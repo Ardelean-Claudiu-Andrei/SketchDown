@@ -35,7 +35,7 @@ export function pushPull(m: Model, faceId: Id, d: number): Id | undefined {
       addFace(m, [a, b, top.get(b)!, top.get(a)!], out);
     }
   const capN = free ? n.clone().multiplyScalar(Math.sign(d)) : n;
-  const cap = addFace(m, f.outer.map((id) => top.get(id)!), capN, f.holes.map((h) => h.map((id) => top.get(id)!)), f.color);
+  const cap = addFace(m, f.outer.map((id) => top.get(id)!), capN, f.holes.map((h) => h.map((id) => top.get(id)!)), f.material);
   if (!free) delete m.faces[faceId];
   else if (d > 0) {
     f.outer.reverse();

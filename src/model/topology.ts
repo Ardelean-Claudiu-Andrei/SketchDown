@@ -32,12 +32,12 @@ export function newell(P: Vector3[]) {
 }
 
 /** Adaugă o față cu normala dorită; orientează buclele (exterior CCW, găuri CW) și creează muchiile. */
-export function addFace(m: Model, outer: Id[], normal: Vector3, holes: Id[][] = [], color?: string): Id {
+export function addFace(m: Model, outer: Id[], normal: Vector3, holes: Id[][] = [], material?: Id): Id {
   const orient = (l: Id[], ccw: boolean) => ((newell(l.map((id) => pos(m, id))).dot(normal) > 0) === ccw ? l : [...l].reverse());
   const o = orient(outer, true), hs = holes.map((h) => orient(h, false));
   for (const l of [o, ...hs]) for (const [a, b] of loopPairs(l)) addEdge(m, a, b);
   const id = m.nextId++;
-  m.faces[id] = { id, outer: o, holes: hs, normal: T(normal.clone().normalize()), ...(color ? { color } : {}) };
+  m.faces[id] = { id, outer: o, holes: hs, normal: T(normal.clone().normalize()), ...(material !== undefined ? { material } : {}) };
   return id;
 }
 

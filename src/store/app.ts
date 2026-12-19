@@ -8,7 +8,7 @@ export type NavTool = 'orbit' | 'pan' | 'zoom';
 export type ModelTool =
   | 'select' | 'line' | 'rect' | 'circle' | 'arc' | 'polygon'
   | 'pushpull' | 'move' | 'rotate' | 'scale' | 'offset' | 'followme'
-  | 'eraser' | 'tape' | 'protractor' | 'paint';
+  | 'eraser' | 'tape' | 'protractor' | 'paint' | 'section';
 export type Tool = NavTool | ModelTool;
 export type Projection = 'perspective' | 'parallel';
 export const isNav = (t: Tool): t is NavTool => t === 'orbit' || t === 'pan' || t === 'zoom';
@@ -39,7 +39,7 @@ interface AppState {
   typed: string;
   lock: Vector3 | null;
   selection: Selection;
-  paintColor: string;
+  paintMaterial: number | null; // materialul găleții (null = implicit)
   setTool(t: Tool): void;
   toggleProjection(): void;
   setViewApi(a: ViewApi): void;
@@ -48,7 +48,7 @@ interface AppState {
   setTyped(s: string): void;
   setLock(d: Vector3 | null): void;
   setSelection(s: Selection): void;
-  setPaintColor(c: string): void;
+  setPaintMaterial(id: number | null): void;
 }
 
 export const EMPTY_PREVIEW: Preview = { lines: [] };
@@ -62,7 +62,7 @@ export const useApp = create<AppState>((set) => ({
   typed: '',
   lock: null,
   selection: EMPTY_SEL,
-  paintColor: '#c96f4a',
+  paintMaterial: null,
   setTool: (tool) => set({ tool, preview: EMPTY_PREVIEW, typed: '', lock: null }),
   toggleProjection: () => set((s) => ({ projection: s.projection === 'perspective' ? 'parallel' : 'perspective' })),
   setViewApi: (view) => set({ view }),
@@ -71,5 +71,5 @@ export const useApp = create<AppState>((set) => ({
   setTyped: (typed) => set({ typed }),
   setLock: (lock) => set({ lock }),
   setSelection: (selection) => set({ selection }),
-  setPaintColor: (paintColor) => set({ paintColor }),
+  setPaintMaterial: (paintMaterial) => set({ paintMaterial }),
 }));

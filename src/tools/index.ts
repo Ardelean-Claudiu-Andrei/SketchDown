@@ -12,6 +12,7 @@ import { createPushPull } from './pushpull';
 import { createRect } from './rect';
 import { createRotate } from './rotate';
 import { createScale } from './scale';
+import { createSection } from './section';
 import { createSelect } from './select';
 import { createTape } from './tape';
 import type { ToolModule } from './types';
@@ -33,4 +34,5 @@ export const TOOL_MODULES: Record<ModelTool, ToolModule> = {
   tape: createTape(),
   protractor: createProtractor(),
   paint: createPaint(),
+  section: createSection(),
 };

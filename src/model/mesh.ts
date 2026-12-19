@@ -25,20 +25,29 @@ export function triangulateFace(m: Model, f: Face): Vector3[][] {
 
 /** Cine deține triunghiul: o față a containerului activ sau o instanță (de nivel superior) din el. */
 export type Owner = { kind: 'face' | 'instance'; id: Id };
-export interface MeshData { positions: number[]; colors: number[]; owners: Owner[]; edges: number[]; selEdges: number[] }
-export const emptyMesh = (): MeshData => ({ positions: [], colors: [], owners: [], edges: [], selEdges: [] });
+/** `mats`: materialul texturat al fiecărui triunghi (-1 = doar culoare); `uvs` în repetări ale plăcii. */
+export interface MeshData { positions: number[]; colors: number[]; uvs: number[]; mats: number[]; owners: Owner[]; edges: number[]; selEdges: number[] }
+export const emptyMesh = (): MeshData => ({ positions: [], colors: [], uvs: [], mats: [], owners: [], edges: [], selEdges: [] });
 
-interface Opts { doc?: Doc; mat?: Matrix4; sel?: Selection; hidden?: Set<Id>; skip?: Id; owner?: Owner; color?: string; selected?: boolean; depth?: number }
+interface Opts { doc?: Doc; mat?: Matrix4; sel?: Selection; hidden?: Set<Id>; skip?: Id; owner?: Owner; material?: Id; selected?: boolean; depth?: number }
 
 /** Adaugă în `out` geometria containerului și, recursiv, a instanțelor vizibile. */
 export function appendMesh(out: MeshData, m: Model, o: Opts = {}) {
   const mat = o.mat ?? new Matrix4(), s = o.sel ?? EMPTY_SEL, depth = o.depth ?? 0;
   const sf = new Set(s.faces), se = new Set(s.edges), si = new Set(s.instances);
   for (const f of Object.values(m.faces)) {
-    const c = new Color(f.color ?? o.color ?? FRONT);
+    const mid = f.material ?? o.material, mtl = mid !== undefined ? o.doc?.materials[mid] : undefined;
+    const c = new Color(mtl?.texture ? '#ffffff' : (mtl?.color ?? FRONT)); // textura e înmulțită cu culoarea vârfului
     if (sf.has(f.id)) c.lerp(SEL, 0.5);
+    const fr = frame(V(f.normal));
     for (const t of triangulateFace(m, f)) {
-      for (const q of t) { const p = q.clone().applyMatrix4(mat); out.positions.push(p.x, p.y, p.z); out.colors.push(c.r, c.g, c.b); }
+      for (const q of t) {
+        const p = q.clone().applyMatrix4(mat);
+        out.positions.push(p.x, p.y, p.z);
+        out.colors.push(c.r, c.g, c.b);
+        out.uvs.push(mtl?.texture ? q.dot(fr.u) / mtl.size[0] : 0, mtl?.texture ? q.dot(fr.v) / mtl.size[1] : 0);
+      }
+      out.mats.push(mtl?.texture ? mtl.id : -1);
       out.owners.push(o.owner ?? { kind: 'face', id: f.id });
     }
   }
@@ -52,7 +61,7 @@ export function appendMesh(out: MeshData, m: Model, o: Opts = {}) {
       doc: o.doc, hidden: o.hidden, depth: depth + 1,
       mat: mat.clone().multiply(mat4(i)),
       owner: o.owner ?? { kind: 'instance', id: i.id },
-      color: i.color ?? o.color,
+      material: i.material ?? o.material,
       selected: o.selected || si.has(i.id),
     });
   }
