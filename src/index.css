@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme {
+  --color-panel: #fffdf8;
+  --color-line: #e2ddd2;
+  --color-muted: #7a756b;
+  --color-accent: #d9622b;
+  --color-ink: #2b2a27;
+}
+
+html, body, #root { height: 100%; margin: 0; }
+body { font: 13px/1.3 system-ui, -apple-system, sans-serif; color: var(--color-ink); background: #f4f1ea; overflow: hidden; }
