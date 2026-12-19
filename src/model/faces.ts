@@ -122,41 +122,46 @@ const insideFace = (pt: P2, outer: P2[], holes: P2[][]) => pointInPolygon(pt, ou
 export function rebuildFaces(m: Model, touched: Id[]) {
   const tEdges = touched.map((id) => m.edges[id]).filter(Boolean);
   const fresh = new Set(tEdges.map((e) => key(e.a, e.b)));
-  for (const pl of planesFor(m, tEdges)) {
-    const f = frame(pl.n);
-    const p2 = (id: Id) => to2D(pos(m, id), f);
-    const edges = Object.values(m.edges).filter((e) => onPlane(pl, pos(m, e.a)) && onPlane(pl, pos(m, e.b)));
-    const old = Object.values(m.faces)
-      .filter((fc) => samePlane(facePlane(m, fc), pl))
-      .map((fc) => ({ fc, outer: fc.outer.map(p2), holes: fc.holes.map((h) => h.map(p2)) }));
-    for (const o of old) delete m.faces[o.fc.id];
+  for (const pl of planesFor(m, tEdges)) rebuildInPlane(m, pl, fresh);
+}
 
-    const loops = traceLoops(edges, p2);
-    const regions = loops.filter((l) => l.area > 1e-10).map((l) => ({ loop: l, outer: stripSpikes(l.ids), holes: [] as Id[][] }));
-    for (const h of loops.filter((l) => l.area < -1e-10)) {
-      // conturul exterior al unei componente devine gaură în cea mai mică regiune (din altă componentă) care îl conține
-      const pt = p2(h.ids[0]);
-      let host: (typeof regions)[number] | undefined;
-      for (const r of regions)
-        if (r.loop.comp !== h.comp && pointInPolygon(pt, r.outer.map(p2)) && (!host || r.loop.area < host.loop.area)) host = r;
-      host?.holes.push(stripSpikes(h.ids));
-    }
+/**
+ * Recalculează regiunile din planul `pl`. O regiune devine față dacă e mărginită de o muchie din `fresh`
+ * sau dacă stă în interiorul unei fețe vechi (din plan sau din `parents`, deja scoase din model).
+ */
+export function rebuildInPlane(m: Model, pl: PlaneDef, fresh: Set<string>, parents: Face[] = []) {
+  const f = frame(pl.n);
+  const p2 = (id: Id) => to2D(pos(m, id), f);
+  const edges = Object.values(m.edges).filter((e) => onPlane(pl, pos(m, e.a)) && onPlane(pl, pos(m, e.b)));
+  const old = [...Object.values(m.faces).filter((fc) => samePlane(facePlane(m, fc), pl)), ...parents]
+    .map((fc) => ({ fc, outer: fc.outer.map(p2), holes: fc.holes.map((h) => h.map(p2)) }));
+  for (const o of old) delete m.faces[o.fc.id];
 
-    for (const r of regions) {
-      const pt = interiorPoint(r.outer.map(p2), r.holes.map((h) => h.map(p2)));
-      const parent = old.find((o) => insideFace(pt, o.outer, o.holes));
-      const isNew = [...r.loop.count].some(([k, n]) => n === 1 && fresh.has(k));
-      if (!parent && !isNew) continue;
-      const flip = !!parent && V(parent.fc.normal).dot(pl.n) < 0;
-      const id = m.nextId++;
-      m.faces[id] = {
-        id,
-        outer: flip ? [...r.outer].reverse() : r.outer,
-        holes: r.holes.map((h) => (flip ? [...h].reverse() : h)),
-        normal: T(flip ? pl.n.clone().negate() : pl.n),
-        ...(parent?.fc.color ? { color: parent.fc.color } : {}),
-      };
-    }
+  const loops = traceLoops(edges, p2);
+  const regions = loops.filter((l) => l.area > 1e-10).map((l) => ({ loop: l, outer: stripSpikes(l.ids), holes: [] as Id[][] }));
+  for (const h of loops.filter((l) => l.area < -1e-10)) {
+    // conturul exterior al unei componente devine gaură în cea mai mică regiune (din altă componentă) care îl conține
+    const pt = p2(h.ids[0]);
+    let host: (typeof regions)[number] | undefined;
+    for (const r of regions)
+      if (r.loop.comp !== h.comp && pointInPolygon(pt, r.outer.map(p2)) && (!host || r.loop.area < host.loop.area)) host = r;
+    host?.holes.push(stripSpikes(h.ids));
+  }
+
+  for (const r of regions) {
+    const pt = interiorPoint(r.outer.map(p2), r.holes.map((h) => h.map(p2)));
+    const parent = old.find((o) => insideFace(pt, o.outer, o.holes));
+    const isNew = [...r.loop.count].some(([k, n]) => n === 1 && fresh.has(k));
+    if (!parent && !isNew) continue;
+    const flip = !!parent && V(parent.fc.normal).dot(pl.n) < 0;
+    const id = m.nextId++;
+    m.faces[id] = {
+      id,
+      outer: flip ? [...r.outer].reverse() : r.outer,
+      holes: r.holes.map((h) => (flip ? [...h].reverse() : h)),
+      normal: T(flip ? pl.n.clone().negate() : pl.n),
+      ...(parent?.fc.color ? { color: parent.fc.color } : {}),
+    };
   }
 }
 

@@ -18,3 +18,22 @@ export function parseVcb(s: string, arity: 1 | 2): VcbInput | null {
 }
 
 export const formatLength = (x: number) => `${+Math.abs(x).toFixed(3)} m`;
+
+/** Unghi în grade („45”, „-22,5”, „90°”) → radiani. */
+export function parseAngle(s: string): number | null {
+  const m = /^(-?\d*[.,]?\d+)\s*°?$/.exec(s.trim());
+  return m ? (parseFloat(m[1].replace(',', '.')) * Math.PI) / 180 : null;
+}
+
+/** Număr simplu (factor de scară). */
+export function parseNumber(s: string): number | null {
+  const m = /^(-?\d*[.,]?\d+)$/.exec(s.trim());
+  return m ? parseFloat(m[1].replace(',', '.')) : null;
+}
+
+/** Matrice de copii după Move/Rotate: „5x” / „*5” = 5 copii, „/5” = împarte distanța în 5. */
+export function parseArray(s: string): { mode: 'mul' | 'div'; n: number } | null {
+  const t = s.trim(), mul = /^(\d+)\s*x$/i.exec(t) || /^\*\s*(\d+)$/.exec(t), div = /^\/\s*(\d+)$/.exec(t);
+  if (mul && +mul[1] >= 1) return { mode: 'mul', n: +mul[1] };
+  return div && +div[1] >= 1 ? { mode: 'div', n: +div[1] } : null;
+}

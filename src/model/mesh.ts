@@ -20,15 +20,19 @@ export function triangulateFace(m: Model, f: Face): Vector3[][] {
   });
 }
 
-export function buildMeshData(m: Model) {
-  const positions: number[] = [], colors: number[] = [], faceIds: Id[] = [], edges: number[] = [];
+const SEL = new Color('#5b8def');
+
+export function buildMeshData(m: Model, sel: { edges: Id[]; faces: Id[] } = { edges: [], faces: [] }) {
+  const positions: number[] = [], colors: number[] = [], faceIds: Id[] = [], edges: number[] = [], selEdges: number[] = [];
+  const sf = new Set(sel.faces), se = new Set(sel.edges);
   for (const f of Object.values(m.faces)) {
     const c = new Color(f.color ?? FRONT);
+    if (sf.has(f.id)) c.lerp(SEL, 0.5);
     for (const t of triangulateFace(m, f)) {
       for (const p of t) { positions.push(p.x, p.y, p.z); colors.push(c.r, c.g, c.b); }
       faceIds.push(f.id);
     }
   }
-  for (const e of Object.values(m.edges)) edges.push(...m.vertices[e.a].p, ...m.vertices[e.b].p);
-  return { positions, colors, faceIds, edges };
+  for (const e of Object.values(m.edges)) (se.has(e.id) ? selEdges : edges).push(...m.vertices[e.a].p, ...m.vertices[e.b].p);
+  return { positions, colors, faceIds, edges, selEdges };
 }

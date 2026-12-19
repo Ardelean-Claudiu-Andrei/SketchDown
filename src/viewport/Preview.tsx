@@ -1,22 +1,26 @@
 import { useEffect, useMemo } from 'react';
-import { BufferGeometry, Line, LineBasicMaterial, Points, PointsMaterial } from 'three';
+import { BufferGeometry, Line, LineBasicMaterial, LineDashedMaterial, Points, PointsMaterial } from 'three';
 import { useApp } from '../store/app';
 
-// Liniile provizorii ale uneltei + marcajul inferenței (desenate peste tot, fără test de adâncime).
+// Liniile provizorii ale uneltei, mânerele și marcajul inferenței (desenate peste tot, fără test de adâncime).
 export function Preview() {
   const preview = useApp((s) => s.preview);
   const objs = useMemo(() => {
     const out: (Line | Points)[] = preview.lines.map((l) => {
-      const o = new Line(new BufferGeometry().setFromPoints(l.pts), new LineBasicMaterial({ color: l.color, depthTest: false }));
+      const mat = l.dashed
+        ? new LineDashedMaterial({ color: l.color, depthTest: false, dashSize: 0.15, gapSize: 0.1 })
+        : new LineBasicMaterial({ color: l.color, depthTest: false });
+      const o = new Line(new BufferGeometry().setFromPoints(l.pts), mat);
+      if (l.dashed) o.computeLineDistances();
       o.renderOrder = 10;
       return o;
     });
-    if (preview.marker) {
-      const pt = new Points(new BufferGeometry().setFromPoints([preview.marker.p]),
-        new PointsMaterial({ color: preview.marker.color, size: 10, sizeAttenuation: false, depthTest: false }));
-      pt.renderOrder = 11;
-      out.push(pt);
-    }
+    for (const [pts, size] of [[preview.points ?? [], 9], [preview.marker ? [preview.marker] : [], 10]] as const)
+      for (const p of pts) {
+        const o = new Points(new BufferGeometry().setFromPoints([p.p]), new PointsMaterial({ color: p.color, size, sizeAttenuation: false, depthTest: false }));
+        o.renderOrder = 11;
+        out.push(o);
+      }
     return out;
   }, [preview]);
 
@@ -27,11 +31,18 @@ export function Preview() {
 
 export function InferLabel() {
   const label = useApp((s) => s.preview.label);
-  if (!label) return null;
+  const rect = useApp((s) => s.preview.rect);
   return (
-    <div className="absolute pointer-events-none px-1.5 py-0.5 rounded bg-panel border border-line text-[11px] shadow-sm"
-      style={{ left: label.x, top: label.y }}>
-      {label.text}
-    </div>
+    <>
+      {rect && (
+        <div className={`absolute pointer-events-none border border-accent ${rect.crossing ? 'border-dashed bg-accent/5' : 'bg-accent/10'}`}
+          style={{ left: Math.min(rect.x0, rect.x1), top: Math.min(rect.y0, rect.y1), width: Math.abs(rect.x1 - rect.x0), height: Math.abs(rect.y1 - rect.y0) }} />
+      )}
+      {label && (
+        <div className="absolute pointer-events-none px-1.5 py-0.5 rounded bg-panel border border-line text-[11px] shadow-sm" style={{ left: label.x, top: label.y }}>
+          {label.text}
+        </div>
+      )}
+    </>
   );
 }

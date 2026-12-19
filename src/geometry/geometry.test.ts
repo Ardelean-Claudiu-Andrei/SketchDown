@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Ray, Vector3 } from 'three';
 import { arcPoints, ngon, rectCorners } from './shapes';
-import { parseLength, parseVcb } from './vcb';
+import { parseAngle, parseArray, parseLength, parseNumber, parseVcb } from './vcb';
 import { closestOnLineToRay, segmentIntersection } from './vec';
 
 const Z = new Vector3(0, 0, 1);
@@ -47,6 +47,16 @@ describe('VCB', () => {
     expect(parseVcb('3,2', 2)).toEqual({ kind: 'values', values: [3, 2] });
     expect(parseVcb('24s', 1)).toEqual({ kind: 'segments', n: 24 });
     expect(parseVcb('3', 2)).toBeNull();
+  });
+
+  it('unghiuri, factori, matrice de copii', () => {
+    expect(parseAngle('90')).toBeCloseTo(Math.PI / 2);
+    expect(parseAngle('-22,5°')).toBeCloseTo(-Math.PI / 8);
+    expect(parseNumber('1,5')).toBe(1.5);
+    expect(parseArray('5x')).toEqual({ mode: 'mul', n: 5 });
+    expect(parseArray('*3')).toEqual({ mode: 'mul', n: 3 });
+    expect(parseArray('/4')).toEqual({ mode: 'div', n: 4 });
+    expect(parseArray('4')).toBeNull();
   });
 });
 

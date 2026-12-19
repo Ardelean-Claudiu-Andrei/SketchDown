@@ -1,10 +1,14 @@
 import type { Vector3 } from 'three';
 import { create } from 'zustand';
 import type { ViewName } from '../geometry/camera';
+import { EMPTY_SEL, type Selection } from '../model/topology';
 
 export type NavTool = 'orbit' | 'pan' | 'zoom';
-export type DrawTool = 'line' | 'rect' | 'circle' | 'arc' | 'polygon';
-export type Tool = NavTool | DrawTool;
+export type ModelTool =
+  | 'select' | 'line' | 'rect' | 'circle' | 'arc' | 'polygon'
+  | 'pushpull' | 'move' | 'rotate' | 'scale' | 'offset' | 'followme'
+  | 'eraser' | 'tape' | 'protractor' | 'paint';
+export type Tool = NavTool | ModelTool;
 export type Projection = 'perspective' | 'parallel';
 export const isNav = (t: Tool): t is NavTool => t === 'orbit' || t === 'pan' || t === 'zoom';
 
@@ -12,11 +16,15 @@ export interface ViewApi {
   setView(v: ViewName): void;
   zoomExtents(): void;
 }
-export interface PreviewLine { pts: Vector3[]; color: number }
+export interface PreviewLine { pts: Vector3[]; color: number; dashed?: boolean }
+export interface PreviewPoint { p: Vector3; color: number }
+export interface ScreenRect { x0: number; y0: number; x1: number; y1: number; crossing: boolean }
 export interface Preview {
   lines: PreviewLine[];
-  marker?: { p: Vector3; color: number };
+  points?: PreviewPoint[];
+  marker?: PreviewPoint;
   label?: { text: string; x: number; y: number };
+  rect?: ScreenRect;
 }
 
 interface AppState {
@@ -27,6 +35,8 @@ interface AppState {
   vcb: { label: string; value: string };
   typed: string;
   lock: Vector3 | null;
+  selection: Selection;
+  paintColor: string;
   setTool(t: Tool): void;
   toggleProjection(): void;
   setViewApi(a: ViewApi): void;
@@ -34,18 +44,22 @@ interface AppState {
   setVcb(label: string, value: string): void;
   setTyped(s: string): void;
   setLock(d: Vector3 | null): void;
+  setSelection(s: Selection): void;
+  setPaintColor(c: string): void;
 }
 
 export const EMPTY_PREVIEW: Preview = { lines: [] };
 
 export const useApp = create<AppState>((set) => ({
-  tool: 'line',
+  tool: 'select',
   projection: 'perspective',
   view: null,
   preview: EMPTY_PREVIEW,
-  vcb: { label: 'Lungime', value: '' },
+  vcb: { label: '', value: '' },
   typed: '',
   lock: null,
+  selection: EMPTY_SEL,
+  paintColor: '#c96f4a',
   setTool: (tool) => set({ tool, preview: EMPTY_PREVIEW, typed: '', lock: null }),
   toggleProjection: () => set((s) => ({ projection: s.projection === 'perspective' ? 'parallel' : 'perspective' })),
   setViewApi: (view) => set({ view }),
@@ -53,4 +67,6 @@ export const useApp = create<AppState>((set) => ({
   setVcb: (label, value) => set({ vcb: { label, value } }),
   setTyped: (typed) => set({ typed }),
   setLock: (lock) => set({ lock }),
+  setSelection: (selection) => set({ selection }),
+  setPaintColor: (paintColor) => set({ paintColor }),
 }));

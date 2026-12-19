@@ -48,6 +48,11 @@ export function infer(i: InferInput): Inference | null {
     const p = V(v.p), d = sd(p);
     if (d < bd) { bd = d; best = { p, kind: 'endpoint', color: COLORS.endpoint, label: 'Capăt' }; }
   }
+  for (const g of Object.values(m.guides)) {
+    if (g.kind !== 'point') continue;
+    const p = V(g.p), d = sd(p);
+    if (d < bd) { bd = d; best = { p, kind: 'endpoint', color: COLORS.endpoint, label: 'Punct ghid' }; }
+  }
   if (best) return fin(best);
 
   bd = SNAP;
@@ -66,6 +71,11 @@ export function infer(i: InferInput): Inference | null {
   for (const e of edges) {
     const p = closestOnSegmentToRay(V(m.vertices[e.a].p), V(m.vertices[e.b].p), i.ray), d = sd(p);
     if (d < bd) { bd = d; best = { p, kind: 'onEdge', color: COLORS.onEdge, label: 'Pe muchie', edgeId: e.id }; }
+  }
+  for (const g of Object.values(m.guides)) {
+    if (g.kind !== 'line') continue;
+    const P = V(g.p), dir = V(g.d!), p = P.clone().addScaledVector(dir, closestOnLineToRay(P, dir, i.ray)), d = sd(p);
+    if (d < bd) { bd = d; best = { p, kind: 'onEdge', color: COLORS.onEdge, label: 'Pe ghidaj' }; }
   }
   if (best) return fin(best);
 
