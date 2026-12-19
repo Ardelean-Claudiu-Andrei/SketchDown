@@ -8,7 +8,7 @@ export type InferOpts = Pick<InferInput, 'from' | 'plane' | 'planeOnly' | 'refEd
 export type Pt = { x: number; y: number };
 
 /** Entitatea de sub cursor. */
-export interface Hit { kind: 'face' | 'edge' | 'guide'; id: Id; point: Vector3; normal?: Vector3 }
+export interface Hit { kind: 'face' | 'edge' | 'guide' | 'instance'; id: Id; point: Vector3; normal?: Vector3 }
 
 export interface ToolCtx {
   infer(opts?: InferOpts): Inference | null; // punct inteligent sub cursor

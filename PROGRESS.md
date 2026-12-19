@@ -39,11 +39,24 @@ Pornire: `npm run dev` → http://localhost:5180 · Teste: `npm test` · Lint: `
 - Ghidaje (geometrie de construcție) în model, cu inferențe pe ele
 - Teste noi: push/pull, ștergere cu lipire, transformări/oglindire, copiere + sudare, offset, follow me, parsere VCB → 43 în total
 
-## ⏭ Urmează – Faza 4: organizare
-Groups, Components (editare în context, propagare la instanțe), Tags cu vizibilitate, Outliner, Scenes.
+## ✅ Faza 4 – Organizare
+- Document ierarhic (`model/doc.ts`): definiții (grup / componentă), instanțe cu matrice, tag-uri, scene
+- **Grupează** / **Componentă (G)** / **Explodează** în bara de sus; o față selectată singură își lasă muchiile partajate în afară
+- **Editare în context**: dublu click pe grup/componentă; restul modelului estompat; bară „Editezi: Model › …”; click în gol sau ✕ = ieșire
+- Copiile (Mută + Ctrl/Alt) împart definiția: editarea unei componente se propagă la toate instanțele; un grup copiat devine unic la editare
+- Unelte pe instanțe: selecție (click, fereastră, crossing), mutare/rotire/scalare/copiere, radieră, vopsea (fețele fără culoare moștenesc culoarea instanței), Delete
+- Inferențe pe muchiile/fețele grupurilor (capăt, mijloc, pe față) din contextul activ
+- **Outliner**: arbore, click selectează (deschide contextul părinte), dublu click redenumește
+- **Tag-uri**: adaugă / redenumește / șterge, vizibilitate, atribuire pe instanțele selectate (geometria rămâne „Fără tag”, ca în practica SketchUp)
+- **Scene**: salvează / actualizează / șterge / redenumește; restaurarea readuce camera (inclusiv proiecția) și vizibilitatea tag-urilor
+- Teste noi: grupare, muchii partajate, propagare componentă, make unique, explodare, context/cutie/inferențe → 49 în total
+
+## ⏭ Urmează – Faza 5: materiale și aspect
+Bibliotecă de materiale, texturi încărcate, stiluri (shaded / wireframe / hidden line), umbre cu dată și oră, Section Plane.
 
 ## Amânate intenționat
 - `manifold-3d` (Faza 7)
 - Butonul drept e liber, rezervat pentru meniul contextual din Faza 8
 - ponytail: căutarea de vârfuri/muchii e O(n) liniară; index spațial dacă modelele devin mari
+- ponytail: tag-urile se pun doar pe instanțe; „Make Unique” pentru componente și browserul de componente (plasare din listă) vin cu meniurile contextuale din Faza 8
 - ponytail: Move/Scale pot îndoi fețele mutate parțial (nu le triangulăm ca în aplicațiile mature); Push/Pull nu taie complet prin solide (găuri traversante)

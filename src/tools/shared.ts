@@ -3,7 +3,7 @@ import { Matrix4, Plane, Vector3 } from 'three';
 import { frame } from '../geometry/plane';
 import { pos } from '../model/edges';
 import { expandFace, isEmpty } from '../model/selection';
-import { copySelection, selectionVertices, transformVertices, weld, type Selection } from '../model/topology';
+import { copySelection, sel, transformSelection, weld, type Selection } from '../model/topology';
 import type { Model } from '../model/types';
 import type { ScreenRect } from '../store/app';
 import type { Pt, ToolCtx } from './types';
@@ -16,22 +16,14 @@ export function targetSelection(ctx: ToolCtx): Selection | null {
   if (!isEmpty(s)) return s;
   const h = ctx.pick();
   if (!h || h.kind === 'guide') return null;
-  return h.kind === 'face' ? expandFace(ctx.model(), h.id) : { edges: [h.id], faces: [] };
+  if (h.kind === 'instance') return sel({ instances: [h.id] });
+  return h.kind === 'face' ? expandFace(ctx.model(), h.id) : sel({ edges: [h.id] });
 }
 
 /** Aplică `mat(i)` pe selecție: mutare (i=1) sau `n` copii (i=1..n). Sudează la contact. */
-export function applyTransform(m: Model, sel: Selection, mat: (i: number) => Matrix4, copy: boolean, n = 1) {
-  if (!copy) {
-    const vids = selectionVertices(m, sel);
-    transformVertices(m, vids, mat(1));
-    weld(m, vids);
-    return;
-  }
-  for (let i = 1; i <= n; i++) {
-    const c = copySelection(m, sel), vids = selectionVertices(m, c);
-    transformVertices(m, vids, mat(i));
-    weld(m, vids);
-  }
+export function applyTransform(m: Model, s: Selection, mat: (i: number) => Matrix4, copy: boolean, n = 1) {
+  if (!copy) return weld(m, transformSelection(m, s, mat(1)));
+  for (let i = 1; i <= n; i++) weld(m, transformSelection(m, copySelection(m, s), mat(i)));
 }
 
 export const translation = (d: Vector3) => new Matrix4().makeTranslation(d.x, d.y, d.z);

@@ -1,21 +1,23 @@
-import { BufferGeometry, Mesh, Raycaster, Vector3 } from 'three';
+import { BufferGeometry, Mesh, Raycaster } from 'three';
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
 import type { FaceHit } from '../inference/infer';
-import type { Id, Model } from '../model/types';
+import type { Owner } from '../model/mesh';
 
 // three-mesh-bvh: raycasting accelerat pe toate mesh-urile
 BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 Mesh.prototype.raycast = acceleratedRaycast;
 
-/** Mesh-ul de picking al fețelor (setat de ModelView) + maparea triunghi → față. */
-export const registry: { pick: Mesh | null; faceIds: Id[] } = { pick: null, faceIds: [] };
+/** Mesh-ul de picking al containerului activ (coordonate locale) + maparea triunghi → față / instanță. */
+export const registry: { pick: Mesh | null; owners: Owner[] } = { pick: null, owners: [] };
 
-export function pickFace(raycaster: Raycaster, model: Model): FaceHit | null {
+export function pickFace(raycaster: Raycaster): FaceHit | null {
   if (!registry.pick) return null;
   raycaster.firstHitOnly = true;
   const hit = raycaster.intersectObject(registry.pick, false)[0];
-  if (!hit || hit.faceIndex == null) return null;
-  const faceId = registry.faceIds[hit.faceIndex], f = model.faces[faceId];
-  return f ? { point: hit.point, faceId, normal: new Vector3(...f.normal) } : null;
+  const o = hit?.faceIndex != null ? registry.owners[hit.faceIndex] : undefined;
+  if (!o || !hit.face) return null;
+  const normal = hit.face.normal.clone();
+  if (normal.dot(raycaster.ray.direction) > 0 && o.kind === 'instance') normal.negate();
+  return o.kind === 'face' ? { point: hit.point, faceId: o.id, normal } : { point: hit.point, faceId: -1, instanceId: o.id, normal };
 }

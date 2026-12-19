@@ -1,10 +1,21 @@
 import { useEffect, useMemo } from 'react';
-import { BufferGeometry, Line, LineBasicMaterial, LineDashedMaterial, Points, PointsMaterial } from 'three';
+import { BufferGeometry, Group, Line, LineBasicMaterial, LineDashedMaterial, Points, PointsMaterial } from 'three';
+import { resolve } from '../model/doc';
+import { useModel } from '../store/model';
 import { useApp } from '../store/app';
 
 // Liniile provizorii ale uneltei, mânerele și marcajul inferenței (desenate peste tot, fără test de adâncime).
+// Sunt în coordonatele containerului activ → grupul primește transformarea contextului.
 export function Preview() {
   const preview = useApp((s) => s.preview);
+  const doc = useModel((s) => s.doc);
+  const path = useModel((s) => s.path);
+  const group = useMemo(() => {
+    const g = new Group();
+    g.matrixAutoUpdate = false;
+    g.matrix.copy(resolve(doc, path).matrix);
+    return g;
+  }, [doc, path]);
   const objs = useMemo(() => {
     const out: (Line | Points)[] = preview.lines.map((l) => {
       const mat = l.dashed
@@ -26,7 +37,7 @@ export function Preview() {
 
   useEffect(() => () => objs.forEach((o) => { o.geometry.dispose(); (o.material as LineBasicMaterial).dispose(); }), [objs]);
 
-  return <>{objs.map((o) => <primitive key={o.uuid} object={o} />)}</>;
+  return <primitive object={group}>{objs.map((o) => <primitive key={o.uuid} object={o} />)}</primitive>;
 }
 
 export function InferLabel() {

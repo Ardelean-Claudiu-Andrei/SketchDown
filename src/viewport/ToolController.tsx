@@ -1,13 +1,15 @@
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
-import { Raycaster, Vector2, Vector3 } from 'three';
+import { Matrix4, Raycaster, Vector2, Vector3 } from 'three';
 import { infer, type Inference } from '../inference/infer';
-import { deleteEdges, deleteFaces, EMPTY_SEL } from '../model/topology';
+import { resolve, snapModel } from '../model/doc';
+import { deleteSelection, EMPTY_SEL } from '../model/topology';
 import type { Id } from '../model/types';
 import { EMPTY_PREVIEW, isNav, useApp } from '../store/app';
 import { useModel } from '../store/model';
 import { TOOL_MODULES } from '../tools';
 import type { ToolCtx } from '../tools/types';
+import { groupSelection } from '../ui/actions';
 import { KEYS } from '../ui/tools';
 import { pickAt } from './pick';
 import { pickFace } from './registry';
@@ -27,14 +29,25 @@ export function ToolController() {
     const active = () => { const t = useApp.getState().tool; return isNav(t) ? null : TOOL_MODULES[t]; };
     const models = () => useModel.getState();
 
+    // modelul pentru inferențe (cu muchiile instanțelor), refăcut doar când se schimbă containerul
+    let snapFor: unknown = null, snap = models().model;
+    const snapping = () => {
+      const { doc, model } = models();
+      if (snapFor !== model) { snap = snapModel(doc, model); snapFor = model; }
+      return snap;
+    };
+
     const ctxFor = (e: PointerEvent): ToolCtx => {
       const { camera } = get(), r = el.getBoundingClientRect();
       const mouse = { x: e.clientX - r.left, y: e.clientY - r.top };
       camera.updateMatrixWorld();
       raycaster.setFromCamera(new Vector2((mouse.x / r.width) * 2 - 1, -(mouse.y / r.height) * 2 + 1), camera);
-      const ray = raycaster.ray.clone();
+      // uneltele lucrează în coordonatele containerului activ (grupul / componenta deschisă)
+      const { doc, path } = models(), W = resolve(doc, path).matrix;
+      const ray = raycaster.ray.clone().applyMatrix4(new Matrix4().copy(W).invert());
+      ray.direction.normalize();
       const toScreen = (p: Vector3) => {
-        const q = p.clone().project(camera);
+        const q = p.clone().applyMatrix4(W).project(camera);
         return Math.abs(q.z) > 1 ? { x: 1e9, y: 1e9 } : { x: ((q.x + 1) / 2) * r.width, y: ((1 - q.y) / 2) * r.height };
       };
       return {
@@ -47,10 +60,10 @@ export function ToolController() {
         setSelection: (s) => useApp.getState().setSelection(s),
         pick: () => { raycaster.ray.copy(ray); return pickAt(models().model, raycaster, mouse, toScreen); },
         infer(opts = {}) {
-          const model = models().model;
+          const model = snapping();
           raycaster.ray.copy(ray);
           const res = infer({
-            model, ray, mouse, toScreen, hitFace: () => pickFace(raycaster, model),
+            model, ray, mouse, toScreen, hitFace: () => pickFace(raycaster),
             from: opts.from, plane: opts.plane, planeOnly: opts.planeOnly,
             refEdges: [...(opts.refEdges ?? []), ...(hoverEdge !== undefined ? [hoverEdge] : [])],
             lock: opts.from && !opts.noLock ? useApp.getState().lock : null,
@@ -114,10 +127,10 @@ export function ToolController() {
       dragged = false;
     };
 
-    const deleteSelection = () => {
+    const eraseSelection = () => {
       const s = useApp.getState().selection;
-      if (!s.edges.length && !s.faces.length) return;
-      models().commit((m) => { deleteFaces(m, s.faces); deleteEdges(m, s.edges.filter((id) => m.edges[id])); });
+      if (!s.edges.length && !s.faces.length && !s.instances.length) return;
+      models().commit((m) => deleteSelection(m, s));
       useApp.getState().setSelection(EMPTY_SEL);
     };
 
@@ -129,7 +142,7 @@ export function ToolController() {
         const k = e.key.toLowerCase(), m = models();
         if (k === 'z') (e.shiftKey ? m.redo : m.undo)();
         else if (k === 'y') m.redo();
-        else if (k === 'a') app.setSelection({ edges: Object.keys(m.model.edges).map(Number), faces: Object.keys(m.model.faces).map(Number) });
+        else if (k === 'a') app.setSelection({ edges: Object.keys(m.model.edges).map(Number), faces: Object.keys(m.model.faces).map(Number), instances: Object.keys(m.model.instances).map(Number) });
         else return;
         resetTool();
         return e.preventDefault();
@@ -145,9 +158,10 @@ export function ToolController() {
         return e.preventDefault();
       }
       if (e.key === 'Escape') { app.setLock(null); resetTool(); }
-      else if (e.key === 'Delete' || e.key === 'Backspace') deleteSelection();
+      else if (e.key === 'Delete' || e.key === 'Backspace') eraseSelection();
       else if (ARROWS[e.key]) app.setLock(app.lock?.equals(ARROWS[e.key]) ? null : ARROWS[e.key]);
-      else if (e.key === 'Z' && e.shiftKey) app.view?.zoomExtents();
+      else if (e.key.toLowerCase() === 'z' && e.shiftKey) app.view?.zoomExtents();
+      else if (e.key === 'g' && !e.shiftKey && !e.altKey) groupSelection('component');
       else if (!e.shiftKey && !e.altKey && KEYS[e.key.toLowerCase()]) app.setTool(KEYS[e.key.toLowerCase()]);
       else return;
       e.preventDefault();

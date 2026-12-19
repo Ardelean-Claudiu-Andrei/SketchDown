@@ -2,6 +2,7 @@ import type { Vector3 } from 'three';
 import { create } from 'zustand';
 import type { ViewName } from '../geometry/camera';
 import { EMPTY_SEL, type Selection } from '../model/topology';
+import type { CamState } from '../model/types';
 
 export type NavTool = 'orbit' | 'pan' | 'zoom';
 export type ModelTool =
@@ -15,6 +16,8 @@ export const isNav = (t: Tool): t is NavTool => t === 'orbit' || t === 'pan' || 
 export interface ViewApi {
   setView(v: ViewName): void;
   zoomExtents(): void;
+  getCamera(): CamState;
+  setCamera(c: CamState): void;
 }
 export interface PreviewLine { pts: Vector3[]; color: number; dashed?: boolean }
 export interface PreviewPoint { p: Vector3; color: number }

@@ -3,8 +3,11 @@ import { parseNumber } from '../geometry/vcb';
 import { closestOnLineToRay } from '../geometry/vec';
 import { pos } from '../model/edges';
 import { isEmpty } from '../model/selection';
-import { selectionVertices, transformVertices, type Selection } from '../model/topology';
+import { hiddenTags, instanceBox } from '../model/doc';
+import { selectionVertices, transformSelection, type Selection } from '../model/topology';
+import { useModel } from '../store/model';
 import { BLUE, translation } from './shared';
+import type { Model } from '../model/types';
 import type { ToolCtx, ToolModule } from './types';
 
 interface Grip { p: Vector3; anchor: Vector3; center: Vector3; axes: [boolean, boolean, boolean] }
@@ -40,10 +43,12 @@ export function createScale(): ToolModule {
     if (isEmpty(sel)) { gs = []; return; }
     const m = ctx.model(), box = new Box3();
     selectionVertices(m, sel).forEach((id) => box.expandByPoint(pos(m, id)));
+    const doc = useModel.getState().doc, hidden = hiddenTags(doc);
+    sel.instances.forEach((id) => m.instances[id] && box.union(instanceBox(doc, m.instances[id], hidden)));
+    if (box.isEmpty()) { gs = []; return; }
     gs = grips(box);
   }
-  const apply = (s: Selection, g: Grip, k: number, c: boolean) => (m: Parameters<ToolCtx['commit']>[0] extends (x: infer M) => void ? M : never) =>
-    transformVertices(m, selectionVertices(m, s), scaleMatrix(g, k, c));
+  const apply = (s: Selection, g: Grip, k: number, c: boolean) => (m: Model) => { transformSelection(m, s, scaleMatrix(g, k, c)); };
   function finish(ctx: ToolCtx, k: number) {
     if (active && sel && Math.abs(k) > 1e-9) ctx.commit(apply(sel, active, k, fromCenter));
     active = null; f = 1;

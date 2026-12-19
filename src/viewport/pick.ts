@@ -19,6 +19,9 @@ export function pickAt(m: Model, raycaster: Raycaster, mouse: Pt, toScreen: (p: 
     if (d < bd) { bd = d; best = { kind: 'guide', id: g.id, point: p }; }
   }
   if (best) return best;
-  const h = pickFace(raycaster, m);
-  return h && { kind: 'face', id: h.faceId, point: h.point, normal: h.normal };
+  const h = pickFace(raycaster);
+  if (!h) return null;
+  return h.instanceId !== undefined
+    ? { kind: 'instance', id: h.instanceId, point: h.point, normal: h.normal }
+    : { kind: 'face', id: h.faceId, point: h.point, normal: h.normal };
 }

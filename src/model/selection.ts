@@ -1,19 +1,19 @@
 import { edgeBetween } from './edges';
-import { facesOfEdge, faceVertexIds, loopPairs, loops, type Selection } from './topology';
+import { EMPTY_SEL, facesOfEdge, faceVertexIds, loopPairs, loops, type Selection } from './topology';
 import type { Id, Model } from './types';
 
 /** Dublu click pe față: fața + muchiile ei. */
 export function expandFace(m: Model, fid: Id): Selection {
   const f = m.faces[fid];
-  if (!f) return { edges: [], faces: [] };
+  if (!f) return EMPTY_SEL;
   const edges = loops(f).flatMap(loopPairs).map(([a, b]) => edgeBetween(m, a, b)?.id).filter((x): x is Id => x !== undefined);
-  return { edges, faces: [fid] };
+  return { edges, faces: [fid], instances: [] };
 }
 
 /** Dublu click pe muchie: muchia + fețele vecine. */
 export function expandEdge(m: Model, eid: Id): Selection {
   const e = m.edges[eid];
-  return e ? { edges: [eid], faces: facesOfEdge(m, e.a, e.b).map((f) => f.id) } : { edges: [], faces: [] };
+  return e ? { edges: [eid], faces: facesOfEdge(m, e.a, e.b).map((f) => f.id), instances: [] } : EMPTY_SEL;
 }
 
 /** Triplu click: toată geometria conectată. */
@@ -30,6 +30,7 @@ export function connected(m: Model, seed: Selection): Selection {
   return {
     edges: edges.filter((e) => verts.has(e.a)).map((e) => e.id),
     faces: Object.values(m.faces).filter((f) => verts.has(f.outer[0])).map((f) => f.id),
+    instances: seed.instances,
   };
 }
 
@@ -47,7 +48,7 @@ export function combine(cur: Selection, add: Selection, e: { shiftKey: boolean; 
     }
     return [...s];
   };
-  return { edges: op(cur.edges, add.edges), faces: op(cur.faces, add.faces) };
+  return { edges: op(cur.edges, add.edges), faces: op(cur.faces, add.faces), instances: op(cur.instances, add.instances) };
 }
 
-export const isEmpty = (s: Selection) => !s.edges.length && !s.faces.length;
+export const isEmpty = (s: Selection) => !s.edges.length && !s.faces.length && !s.instances.length;

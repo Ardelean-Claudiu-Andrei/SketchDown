@@ -65,7 +65,7 @@ describe('transformări și copiere', () => {
     const m = emptyModel();
     square(m);
     const f = faces(m)[0];
-    transformVertices(m, selectionVertices(m, { edges: [], faces: [f.id] }), new Matrix4().makeRotationX(Math.PI / 2));
+    transformVertices(m, selectionVertices(m, { edges: [], faces: [f.id], instances: [] }), new Matrix4().makeRotationX(Math.PI / 2));
     expect(Math.abs(m.faces[f.id].normal[1])).toBeCloseTo(1);
   });
 
@@ -78,7 +78,7 @@ describe('transformări și copiere', () => {
   it('copie + sudare la contact', () => {
     const m = emptyModel();
     square(m);
-    const c = copySelection(m, { edges: [], faces: [faces(m)[0].id] });
+    const c = copySelection(m, { edges: [], faces: [faces(m)[0].id], instances: [] });
     const vids = selectionVertices(m, c);
     transformVertices(m, vids, new Matrix4().makeTranslation(2, 0, 0));
     weld(m, vids);

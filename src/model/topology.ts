@@ -6,8 +6,9 @@ import { addEdge, addVertex, pos } from './edges';
 import { facePlane, rebuildInPlane } from './faces';
 import { TOL, type Face, type Id, type Model } from './types';
 
-export interface Selection { edges: Id[]; faces: Id[] }
-export const EMPTY_SEL: Selection = { edges: [], faces: [] };
+export interface Selection { edges: Id[]; faces: Id[]; instances: Id[] }
+export const EMPTY_SEL: Selection = { edges: [], faces: [], instances: [] };
+export const sel = (s: Partial<Selection>): Selection => ({ ...EMPTY_SEL, ...s });
 
 export const loops = (f: Face) => [f.outer, ...f.holes];
 export const loopPairs = (l: Id[]): [Id, Id][] => l.map((a, i) => [a, l[(i + 1) % l.length]]);
@@ -80,21 +81,47 @@ export function selectionVertices(m: Model, s: Selection): Set<Id> {
   return out;
 }
 
-/** Duplică selecția (vârfuri noi, fără sudare); întoarce selecția copiei. */
-export function copySelection(m: Model, s: Selection): Selection {
+/** Copiază selecția din `src` în `dst` (vârfuri noi, fără sudare); întoarce selecția copiei.
+ *  Instanțele copiate împart definiția (ca în SketchUp). */
+export function copyInto(dst: Model, src: Model, s: Selection): Selection {
   const map = new Map<Id, Id>();
-  const nv = (id: Id) => { if (!map.has(id)) map.set(id, addVertex(m, pos(m, id))); return map.get(id)!; };
-  const edges = new Set<Id>(), faces: Id[] = [];
+  const nv = (id: Id) => { if (!map.has(id)) map.set(id, addVertex(dst, pos(src, id))); return map.get(id)!; };
+  const edges = new Set<Id>(), faces: Id[] = [], instances: Id[] = [];
   for (const fid of s.faces) {
-    const f = m.faces[fid];
+    const f = src.faces[fid];
     if (!f) continue;
-    const id = m.nextId++;
-    m.faces[id] = { ...structuredClone(f), id, outer: f.outer.map(nv), holes: f.holes.map((h) => h.map(nv)) };
-    for (const l of loops(m.faces[id])) for (const [a, b] of loopPairs(l)) edges.add(addEdge(m, a, b));
+    const id = dst.nextId++;
+    dst.faces[id] = { ...structuredClone(f), id, outer: f.outer.map(nv), holes: f.holes.map((h) => h.map(nv)) };
+    for (const l of loops(dst.faces[id])) for (const [a, b] of loopPairs(l)) edges.add(addEdge(dst, a, b));
     faces.push(id);
   }
-  for (const eid of s.edges) if (m.edges[eid]) edges.add(addEdge(m, nv(m.edges[eid].a), nv(m.edges[eid].b)));
-  return { edges: [...edges], faces };
+  for (const eid of s.edges) if (src.edges[eid]) edges.add(addEdge(dst, nv(src.edges[eid].a), nv(src.edges[eid].b)));
+  for (const iid of s.instances) {
+    if (!src.instances[iid]) continue;
+    const id = dst.nextId++;
+    dst.instances[id] = { ...structuredClone(src.instances[iid]), id };
+    instances.push(id);
+  }
+  return { edges: [...edges], faces, instances };
+}
+export const copySelection = (m: Model, s: Selection) => copyInto(m, m, s);
+
+/** Aplică matricea pe selecție: vârfurile ei și transformarea instanțelor selectate. */
+export function transformSelection(m: Model, s: Selection, mat: Matrix4) {
+  const vids = selectionVertices(m, s);
+  transformVertices(m, vids, mat);
+  for (const id of s.instances) {
+    const i = m.instances[id];
+    if (i) i.matrix = mat.clone().multiply(new Matrix4().fromArray(i.matrix)).toArray();
+  }
+  return vids;
+}
+
+/** Ștergere (Delete): fețele, muchiile (cu lipirea fețelor) și instanțele selectate. */
+export function deleteSelection(m: Model, s: Selection) {
+  deleteFaces(m, s.faces);
+  deleteEdges(m, s.edges.filter((id) => m.edges[id]));
+  for (const id of s.instances) delete m.instances[id];
 }
 
 /** Lipește vârfurile din `vids` de vârfurile existente aflate în aceeași poziție. */

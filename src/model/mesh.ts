@@ -1,12 +1,15 @@
-// Model → tablouri pentru randare (triangulare în planul feței).
-import { Color, ShapeUtils, Vector2, Vector3 } from 'three';
+// Document → tablouri pentru randare (triangulare în planul feței), cu instanțe transformate.
+import { Color, Matrix4, ShapeUtils, Vector2, Vector3 } from 'three';
 import { frame } from '../geometry/plane';
 import { V } from '../geometry/vec';
+import { mat4, visible } from './doc';
 import { pos } from './edges';
-import type { Face, Id, Model } from './types';
+import { EMPTY_SEL, type Selection } from './topology';
+import type { Doc, Face, Id, Model } from './types';
 
 export const FRONT = '#f2efe8';
 export const BACK = '#b8b2c9';
+const SEL = new Color('#5b8def');
 
 export function triangulateFace(m: Model, f: Face): Vector3[][] {
   const n = V(f.normal), fr = frame(n);
@@ -20,19 +23,44 @@ export function triangulateFace(m: Model, f: Face): Vector3[][] {
   });
 }
 
-const SEL = new Color('#5b8def');
+/** Cine deține triunghiul: o față a containerului activ sau o instanță (de nivel superior) din el. */
+export type Owner = { kind: 'face' | 'instance'; id: Id };
+export interface MeshData { positions: number[]; colors: number[]; owners: Owner[]; edges: number[]; selEdges: number[] }
+export const emptyMesh = (): MeshData => ({ positions: [], colors: [], owners: [], edges: [], selEdges: [] });
 
-export function buildMeshData(m: Model, sel: { edges: Id[]; faces: Id[] } = { edges: [], faces: [] }) {
-  const positions: number[] = [], colors: number[] = [], faceIds: Id[] = [], edges: number[] = [], selEdges: number[] = [];
-  const sf = new Set(sel.faces), se = new Set(sel.edges);
+interface Opts { doc?: Doc; mat?: Matrix4; sel?: Selection; hidden?: Set<Id>; skip?: Id; owner?: Owner; color?: string; selected?: boolean; depth?: number }
+
+/** Adaugă în `out` geometria containerului și, recursiv, a instanțelor vizibile. */
+export function appendMesh(out: MeshData, m: Model, o: Opts = {}) {
+  const mat = o.mat ?? new Matrix4(), s = o.sel ?? EMPTY_SEL, depth = o.depth ?? 0;
+  const sf = new Set(s.faces), se = new Set(s.edges), si = new Set(s.instances);
   for (const f of Object.values(m.faces)) {
-    const c = new Color(f.color ?? FRONT);
+    const c = new Color(f.color ?? o.color ?? FRONT);
     if (sf.has(f.id)) c.lerp(SEL, 0.5);
     for (const t of triangulateFace(m, f)) {
-      for (const p of t) { positions.push(p.x, p.y, p.z); colors.push(c.r, c.g, c.b); }
-      faceIds.push(f.id);
+      for (const q of t) { const p = q.clone().applyMatrix4(mat); out.positions.push(p.x, p.y, p.z); out.colors.push(c.r, c.g, c.b); }
+      out.owners.push(o.owner ?? { kind: 'face', id: f.id });
     }
   }
-  for (const e of Object.values(m.edges)) (se.has(e.id) ? selEdges : edges).push(...m.vertices[e.a].p, ...m.vertices[e.b].p);
-  return { positions, colors, faceIds, edges, selEdges };
+  for (const e of Object.values(m.edges))
+    (o.selected || se.has(e.id) ? out.selEdges : out.edges).push(...pos(m, e.a).applyMatrix4(mat).toArray(), ...pos(m, e.b).applyMatrix4(mat).toArray());
+  if (!o.doc || depth > 32) return out;
+  for (const i of Object.values(m.instances)) {
+    const def = o.doc.defs[i.def];
+    if (!def || i.id === o.skip || !visible(i, o.hidden ?? new Set())) continue;
+    appendMesh(out, def.ents, {
+      doc: o.doc, hidden: o.hidden, depth: depth + 1,
+      mat: mat.clone().multiply(mat4(i)),
+      owner: o.owner ?? { kind: 'instance', id: i.id },
+      color: i.color ?? o.color,
+      selected: o.selected || si.has(i.id),
+    });
+  }
+  return out;
+}
+
+/** Compatibilitate: un singur container, fără instanțe. */
+export function buildMeshData(m: Model, sel: Selection = EMPTY_SEL) {
+  const d = appendMesh(emptyMesh(), m, { sel });
+  return { ...d, faceIds: d.owners.map((x) => x.id) };
 }

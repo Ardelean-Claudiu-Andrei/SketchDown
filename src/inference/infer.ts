@@ -6,7 +6,7 @@ import type { Id, Model } from '../model/types';
 
 export type InferKind = 'endpoint' | 'midpoint' | 'onEdge' | 'onFace' | 'axis' | 'parallel' | 'perpendicular' | 'free';
 export interface Inference { p: Vector3; kind: InferKind; color: number; label: string; edgeId?: Id; faceId?: Id; normal?: Vector3 }
-export interface FaceHit { point: Vector3; faceId: Id; normal: Vector3 }
+export interface FaceHit { point: Vector3; faceId: Id; instanceId?: Id; normal: Vector3 } // faceId -1 = față a unei instanțe
 type Pt = { x: number; y: number };
 
 export interface InferInput {

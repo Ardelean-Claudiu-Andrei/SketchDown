@@ -3,10 +3,19 @@ import { useThree } from '@react-three/fiber';
 import { Box3, MOUSE, OrthographicCamera, PerspectiveCamera, Sphere, Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { FOV, fitDistance, orthoFitZoom, orthoZoom, perspDistance, UP, viewDir, type ViewName } from '../geometry/camera';
+import { T } from '../geometry/vec';
+import type { CamState } from '../model/types';
 import { isNav, useApp } from '../store/app';
 
 const EMPTY_BOX = new Box3(new Vector3(-5, -5, 0), new Vector3(5, 5, 3));
 type Cam = PerspectiveCamera | OrthographicCamera;
+
+function applyCam(c: OrbitControls, s: CamState) {
+  c.target.set(...s.target);
+  c.object.position.set(...s.pos);
+  if (c.object instanceof OrthographicCamera) { c.object.zoom = s.zoom; c.object.updateProjectionMatrix(); }
+  c.update();
+}
 
 // ponytail: camere la nivel de modul — există un singur viewport
 const cams = (() => {
@@ -26,6 +35,7 @@ export function CameraRig() {
   const tool = useApp((s) => s.tool);
   const setViewApi = useApp((s) => s.setViewApi);
   const ctl = useRef<OrbitControls | null>(null);
+  const pending = useRef<CamState | null>(null); // camera unei scene cu altă proiecție, aplicată după comutare
 
   useEffect(() => {
     const { width, height } = get().size;
@@ -51,6 +61,7 @@ export function CameraRig() {
     c.addEventListener('change', () => invalidate());
     c.update();
     ctl.current = c;
+    if (pending.current) { applyCam(c, pending.current); pending.current = null; }
     invalidate();
     return () => c.dispose();
   }, [projection, get, set, gl, invalidate]);
@@ -88,7 +99,17 @@ export function CameraRig() {
       }
       c.update();
     };
-    setViewApi({ setView, zoomExtents });
+    const getCamera = (): CamState => {
+      const c = ctl.current!;
+      return { pos: T(c.object.position), target: T(c.target), projection: useApp.getState().projection, zoom: cams.o.zoom };
+    };
+    const setCamera = (s: CamState) => {
+      const app = useApp.getState();
+      if (app.projection === s.projection) return applyCam(ctl.current!, s);
+      pending.current = s;
+      app.toggleProjection();
+    };
+    setViewApi({ setView, zoomExtents, getCamera, setCamera });
   }, [get, setViewApi]);
 
   return null;
