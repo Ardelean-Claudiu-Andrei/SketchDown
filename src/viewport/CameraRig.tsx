@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber';
 import { Box3, MOUSE, OrthographicCamera, PerspectiveCamera, Sphere, Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { FOV, fitDistance, orthoFitZoom, orthoZoom, perspDistance, UP, viewDir, type ViewName } from '../geometry/camera';
-import { useApp } from '../store/app';
+import { isNav, useApp } from '../store/app';
 
 const EMPTY_BOX = new Box3(new Vector3(-5, -5, 0), new Vector3(5, 5, 3));
 type Cam = PerspectiveCamera | OrthographicCamera;
@@ -57,7 +57,7 @@ export function CameraRig() {
 
   // butonul stâng depinde de unealtă; mijlocul = orbită (Shift+mijloc = pan, din OrbitControls)
   useEffect(() => {
-    const left = { orbit: MOUSE.ROTATE, pan: MOUSE.PAN, zoom: MOUSE.DOLLY }[tool];
+    const left = isNav(tool) ? { orbit: MOUSE.ROTATE, pan: MOUSE.PAN, zoom: MOUSE.DOLLY }[tool] : null;
     if (ctl.current) ctl.current.mouseButtons = { LEFT: left, MIDDLE: MOUSE.ROTATE, RIGHT: null };
   }, [tool, projection]);
 
